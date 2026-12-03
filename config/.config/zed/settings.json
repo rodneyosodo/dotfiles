@@ -84,8 +84,9 @@
     },
     "opencode": {
       "default_config_options": {
-        "effort": "medium",
-        "model": "opencode/deepseek-v4.1-flash",
+        "mode": "build",
+        "effort": "high",
+        "model": "opencode/iceman-free",
       },
       "type": "registry",
     },
