@@ -54,7 +54,7 @@ def _bash_history(prefix: str) -> list[str]:
     if not path.exists():
         return []
     return [
-        l for l in path.read_text(errors="replace").splitlines() if prefix in l
+        line for line in path.read_text(errors="replace").splitlines() if prefix in line
     ]
 
 
@@ -97,10 +97,29 @@ GIT_URL_RE = re.compile(r"^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~-]+)+?(\.git)?$"
 
 # Flags that take a value; the next word is that value, not a crate.
 CARGO_VALUE_FLAGS = {
-    "--version", "--vers", "--git", "--branch", "--tag", "--rev", "--path",
-    "--root", "--index", "--registry", "--features", "-F", "--bin",
-    "--example", "--profile", "--target", "--target-dir", "--jobs", "-j",
-    "--config", "-Z", "--color", "--message-format",
+    "--version",
+    "--vers",
+    "--git",
+    "--branch",
+    "--tag",
+    "--rev",
+    "--path",
+    "--root",
+    "--index",
+    "--registry",
+    "--features",
+    "-F",
+    "--bin",
+    "--example",
+    "--profile",
+    "--target",
+    "--target-dir",
+    "--jobs",
+    "-j",
+    "--config",
+    "-Z",
+    "--color",
+    "--message-format",
 }
 
 # Crates that turned out not to be tools: `rustc` doesn't exist on crates.io,
@@ -150,7 +169,15 @@ def parse_cargo(line: str) -> list[str]:
 
 MODULE_RE = re.compile(r"^[a-z0-9.-]+\.[a-z]{2,}(/[A-Za-z0-9._~-]+)*@[A-Za-z0-9._+-]+$")
 GO_FLAG_RE = re.compile(r"^-[a-z]+(=[A-Za-z0-9._,=/ -]*)?$")
-GO_VALUE_FLAGS = {"-ldflags", "-tags", "-gcflags", "-asmflags", "-mod", "-modfile", "-o"}
+GO_VALUE_FLAGS = {
+    "-ldflags",
+    "-tags",
+    "-gcflags",
+    "-asmflags",
+    "-mod",
+    "-modfile",
+    "-o",
+}
 SAFE_VALUE_RE = re.compile(r"^[A-Za-z0-9._,=/ -]*$")
 GO_NOISE_FLAGS = {"-v", "-x", "-n", "-a", "-work"}
 
@@ -216,11 +243,13 @@ def update(yaml_path: Path, var: str, parse, prefix: str) -> None:
     m = list_block(text, var)
     indent = m.group(1) + "  "
     current = [
-        yaml_item(l.strip()[2:])
-        for l in m.group(2).splitlines()
-        if l.strip().startswith("- ")
+        yaml_item(line.strip()[2:])
+        for line in m.group(2).splitlines()
+        if line.strip().startswith("- ")
     ]
-    comments = [l for l in m.group(2).splitlines() if l.strip().startswith("#")]
+    comments = [
+        line for line in m.group(2).splitlines() if line.strip().startswith("#")
+    ]
 
     # One entry per tool: keyed by git URL or module path (the last word for
     # go, the source for cargo git entries), so the same tool seen with and
@@ -244,10 +273,12 @@ def update(yaml_path: Path, var: str, parse, prefix: str) -> None:
                 chosen[k] = entry
 
     # git sources first, then by name.
-    ordered = sorted(chosen.values(), key=lambda e: (not e.startswith("--git"), e.lower()))
-    body = "".join(f"{l}\n" for l in comments)
+    ordered = sorted(
+        chosen.values(), key=lambda e: (not e.startswith("--git"), e.lower())
+    )
+    body = "".join(f"{line}\n" for line in comments)
     body += "".join(f"{indent}- {yaml_scalar(e)}\n" for e in ordered)
-    yaml_path.write_text(text[: m.start(2)] + body + text[m.end(2):])
+    yaml_path.write_text(text[: m.start(2)] + body + text[m.end(2) :])
 
     added = sorted(set(ordered) - set(current))
     print(f"{len(ordered)} entries in {yaml_path} ({len(added)} new)")

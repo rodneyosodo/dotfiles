@@ -1,0 +1,15 @@
+extends: default
+
+ignore: |
+  .git/
+  .ruff_cache/
+  config/.config/nvim/lazy-lock.json
+
+rules:
+  line-length:
+    max: 140
+    level: warning
+  truthy:
+    allowed-values: ['true', 'false', 'yes', 'no']
+  comments-indentation: disable
+  document-start: disable

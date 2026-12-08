@@ -1,2 +1,12 @@
-# Zed Backup Config
+# Zed backup config (editor-generated)
 config/.config/zed/settings_backup.json
+
+# Neovim lazy-lock (ignored for floating plugin updates; commit if you want pinned reproducibility)
+config/.config/nvim/lazy-lock.json
+
+# Python / tooling caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

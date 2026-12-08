@@ -39,10 +39,13 @@ import urllib.request
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 CONFIG = os.path.expanduser(
-    os.environ.get("QS_CALENDARS", "~/.config/quickshell-calendars.json"))
+    os.environ.get("QS_CALENDARS", "~/.config/quickshell-calendars.json")
+)
 CACHE = os.path.join(
     os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
-    "quickshell", "calendar.json")
+    "quickshell",
+    "calendar.json",
+)
 
 MAX_BYTES = 20 * 1024 * 1024
 TIMEOUT = 20
@@ -58,7 +61,8 @@ MEETING = re.compile(
     r"|[\w.-]*zoom\.us/(?:j|my|w)/[^\s\"'<>\\]+"
     r"|teams\.microsoft\.com/l/meetup-join/[^\s\"'<>\\]+"
     r"|teams\.live\.com/meet/[^\s\"'<>\\]+)",
-    re.IGNORECASE)
+    re.IGNORECASE,
+)
 
 
 def local_zone():
@@ -75,6 +79,7 @@ LOCAL = local_zone()
 
 
 # ---- iCalendar reading ----
+
 
 def unfold(text):
     lines = []
@@ -106,7 +111,7 @@ def parse_line(line):
         if ch == '"':
             quoted = not quoted
         elif ch == ":" and not quoted:
-            head, value = line[:i], line[i + 1:]
+            head, value = line[:i], line[i + 1 :]
             break
     else:
         return None
@@ -171,6 +176,7 @@ def first_params(event, name):
 
 # ---- dates ----
 
+
 def zone_for(tzid):
     if not tzid:
         return LOCAL  # floating time: the reader's own clock
@@ -203,7 +209,8 @@ def parse_when(value, params):
 def parse_duration(value):
     m = re.fullmatch(
         r"([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?",
-        value.strip())
+        value.strip(),
+    )
     if not m:
         return None
     sign = -1 if m.group(1) == "-" else 1
@@ -230,7 +237,9 @@ def at_day(start, day):
     """`start`'s wall-clock time, on another day, in its own zone."""
     if is_all_day(start):
         return day
-    return dt.datetime.combine(day, start.time().replace(tzinfo=None), tzinfo=start.tzinfo)
+    return dt.datetime.combine(
+        day, start.time().replace(tzinfo=None), tzinfo=start.tzinfo
+    )
 
 
 def days_in_month(year, month):
@@ -239,6 +248,7 @@ def days_in_month(year, month):
 
 
 # ---- recurrence ----
+
 
 def parse_rule(value):
     rule = {}
@@ -264,7 +274,9 @@ def bydays(value):
     for p in (value or "").split(","):
         m = re.fullmatch(r"([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)", p.strip())
         if m:
-            out.append((int(m.group(1)) if m.group(1) else None, WEEKDAYS.index(m.group(2))))
+            out.append(
+                (int(m.group(1)) if m.group(1) else None, WEEKDAYS.index(m.group(2)))
+            )
     return out
 
 
@@ -318,7 +330,9 @@ def make_matcher(rule, start_day):
             if span % interval:
                 return False
             if mdays:
-                return monthday_ok(day, mdays) and (not wdays or day.weekday() in plain_wdays)
+                return monthday_ok(day, mdays) and (
+                    not wdays or day.weekday() in plain_wdays
+                )
             if wdays:
                 return weekday_in_month_ok(day, wdays)
             return day.day == start_day.day
@@ -393,9 +407,12 @@ def occurrences(start, rule, window_end):
 
 # ---- events ----
 
+
 def describe(event):
     text = " ".join(
-        unescape(first(event, n)) for n in ("X-GOOGLE-CONFERENCE", "LOCATION", "URL", "DESCRIPTION"))
+        unescape(first(event, n))
+        for n in ("X-GOOGLE-CONFERENCE", "LOCATION", "URL", "DESCRIPTION")
+    )
     m = MEETING.search(text)
     return m.group(0) if m else ""
 
@@ -452,7 +469,9 @@ def expand(events, feed, window_start, window_end):
     edits = {}
     for ev in events:
         if ev.get("RECURRENCE-ID"):
-            rid = parse_when(first(ev, "RECURRENCE-ID"), first_params(ev, "RECURRENCE-ID"))
+            rid = parse_when(
+                first(ev, "RECURRENCE-ID"), first_params(ev, "RECURRENCE-ID")
+            )
             if rid is not None:
                 edits.setdefault(first(ev, "UID"), {})[identity(rid)] = ev
 
@@ -480,7 +499,9 @@ def expand(events, feed, window_start, window_end):
                 if when is not None:
                     excluded.add(identity(when))
 
-        starts = list(occurrences(start, parse_rule(rule), window_end)) if rule else [start]
+        starts = (
+            list(occurrences(start, parse_rule(rule), window_end)) if rule else [start]
+        )
         for params, value in ev.get("RDATE", []):
             for part in value.split(","):
                 when = parse_when(part, params)
@@ -499,11 +520,17 @@ def expand(events, feed, window_start, window_end):
                 if first(edit, "STATUS").upper() == "CANCELLED":
                     continue
                 e_start, e_end = span(edit)
-                if e_start is not None and overlaps(e_start, e_end, window_start, window_end):
-                    out.append(to_output(instance(edit, None, None, feed), e_start, e_end))
+                if e_start is not None and overlaps(
+                    e_start, e_end, window_start, window_end
+                ):
+                    out.append(
+                        to_output(instance(edit, None, None, feed), e_start, e_end)
+                    )
                 continue
             if overlaps(when, when + duration, window_start, window_end):
-                out.append(to_output(instance(ev, None, None, feed), when, when + duration))
+                out.append(
+                    to_output(instance(ev, None, None, feed), when, when + duration)
+                )
 
         # Edits whose original slot the rule no longer produces (moved
         # beyond UNTIL, say) still happened.
@@ -511,26 +538,31 @@ def expand(events, feed, window_start, window_end):
             if first(edit, "STATUS").upper() == "CANCELLED":
                 continue
             e_start, e_end = span(edit)
-            if e_start is not None and overlaps(e_start, e_end, window_start, window_end):
+            if e_start is not None and overlaps(
+                e_start, e_end, window_start, window_end
+            ):
                 out.append(to_output(instance(edit, None, None, feed), e_start, e_end))
     return out
 
 
 # ---- feeds ----
 
+
 def fetch(url):
     url = url.strip()
     if url.startswith("file://"):
-        url = url[len("file://"):]
+        url = url[len("file://") :]
     if url.startswith(("/", "~")):
         with open(os.path.expanduser(url), "rb") as fh:
             data = fh.read(MAX_BYTES + 1)
     else:
         if url.lower().startswith("webcal://"):
-            url = "https://" + url[len("webcal://"):]
+            url = "https://" + url[len("webcal://") :]
         if not url.lower().startswith(("https://", "http://")):
             raise ValueError("not an http(s), webcal or file address")
-        req = urllib.request.Request(url, headers={"User-Agent": "quickshell-calendar/1"})
+        req = urllib.request.Request(
+            url, headers={"User-Agent": "quickshell-calendar/1"}
+        )
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
             data = resp.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
@@ -605,24 +637,31 @@ def main():
             continue
         key = feed_key(feed["url"])
         try:
-            got = expand(read_events(fetch(feed["url"])), info, window_start, window_end)
+            got = expand(
+                read_events(fetch(feed["url"])), info, window_start, window_end
+            )
             new_cache[key] = got
             report.append({**info, "ok": True, "error": "", "count": len(got)})
         except Exception as exc:  # one bad feed must not hide the others
             got = cache.get(key, [])
             if got:
                 new_cache[key] = got
-            report.append({**info, "ok": False, "error": short_error(exc), "count": len(got)})
+            report.append(
+                {**info, "ok": False, "error": short_error(exc), "count": len(got)}
+            )
         events.extend(got)
 
     save_cache(new_cache)
     events.sort(key=lambda e: (e["start"], not e["allDay"], e["title"].lower()))
-    json.dump({
-        "updated": dt.datetime.now(LOCAL).strftime("%Y-%m-%dT%H:%M"),
-        "configured": configured,
-        "feeds": report,
-        "events": events,
-    }, sys.stdout)
+    json.dump(
+        {
+            "updated": dt.datetime.now(LOCAL).strftime("%Y-%m-%dT%H:%M"),
+            "configured": configured,
+            "feeds": report,
+            "events": events,
+        },
+        sys.stdout,
+    )
 
 
 if __name__ == "__main__":

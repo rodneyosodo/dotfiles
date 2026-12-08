@@ -64,7 +64,9 @@ class ParseCargoTests(unittest.TestCase):
         )
 
     def test_excludes_known_non_tool_crates(self):
-        self.assertEqual(export_packages.parse_cargo("cargo install --locked rustc"), [])
+        self.assertEqual(
+            export_packages.parse_cargo("cargo install --locked rustc"), []
+        )
 
     def test_ignores_non_cargo_install(self):
         self.assertEqual(export_packages.parse_cargo("cargo build --release"), [])
@@ -142,7 +144,10 @@ class UpdateTests(unittest.TestCase):
                 ],
             ):
                 export_packages.update(
-                    yaml_path, "cargo_tools", export_packages.parse_cargo, "cargo install"
+                    yaml_path,
+                    "cargo_tools",
+                    export_packages.parse_cargo,
+                    "cargo install",
                 )
             content = yaml_path.read_text(encoding="utf-8")
             self.assertEqual(content.count("ripgrep"), 1)
@@ -162,7 +167,10 @@ class UpdateTests(unittest.TestCase):
             )
             with mock.patch.object(export_packages, "history", return_value=[]):
                 export_packages.update(
-                    yaml_path, "cargo_tools", export_packages.parse_cargo, "cargo install"
+                    yaml_path,
+                    "cargo_tools",
+                    export_packages.parse_cargo,
+                    "cargo install",
                 )
             content = yaml_path.read_text(encoding="utf-8")
             self.assertIn("      # keep this\n", content)
