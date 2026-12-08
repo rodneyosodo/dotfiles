@@ -54,7 +54,7 @@ FUTURE_DAYS = 400
 MAX_SPAN_DAYS = 366 * 30  # how far a rule is walked from its start
 
 WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
-UTC = dt.timezone.utc
+UTC = dt.UTC
 
 MEETING = re.compile(
     r"https://(?:meet\.google\.com/[a-z0-9-]+"
@@ -550,8 +550,7 @@ def expand(events, feed, window_start, window_end):
 
 def fetch(url):
     url = url.strip()
-    if url.startswith("file://"):
-        url = url[len("file://") :]
+    url = url.removeprefix("file://")
     if url.startswith(("/", "~")):
         with open(os.path.expanduser(url), "rb") as fh:
             data = fh.read(MAX_BYTES + 1)
@@ -642,7 +641,7 @@ def main():
             )
             new_cache[key] = got
             report.append({**info, "ok": True, "error": "", "count": len(got)})
-        except Exception as exc:  # one bad feed must not hide the others
+        except Exception as exc:  # noqa: BLE001 - one bad feed must not hide the others
             got = cache.get(key, [])
             if got:
                 new_cache[key] = got
