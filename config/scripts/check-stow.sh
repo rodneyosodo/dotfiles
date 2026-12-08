@@ -42,7 +42,7 @@ check_path() {
 while IFS= read -r entry; do
   rel="${entry#"$CONFIG_DIR"/}"
   case "$rel" in
-    .gitignore|.stow-local-ignore|Makefile|README.md|scripts) continue ;;
+    .gitignore | .stow-local-ignore | Makefile | README.md | scripts) continue ;;
   esac
   check_path "$rel"
 done < <(find "$CONFIG_DIR" -mindepth 1 -maxdepth 1 | sort)

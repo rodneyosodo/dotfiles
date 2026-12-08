@@ -1,30 +1,14 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-set -e
-
-echo "Detecting package manager..."
-
-if command -v apt &>/dev/null; then
-    echo "Using apt package manager"
-    if ! command -v ansible &>/dev/null; then
-        echo "Installing Ansible via apt..."
-        sudo apt update
-        sudo apt install -y ansible ansible-core
-    else
-        echo "Ansible already installed via apt"
-    fi
-elif command -v pacman &>/dev/null; then
-    echo "Using pacman package manager"
-    if ! command -v ansible &>/dev/null; then
-        echo "Installing Ansible via pacman..."
-        sudo pacman -S --noconfirm --needed ansible ansible-core
-    else
-        echo "Ansible already installed via pacman"
-    fi
+if command -v pacman > /dev/null 2>&1; then
+  sudo pacman -S --needed --noconfirm ansible
+elif command -v apt-get > /dev/null 2>&1; then
+  sudo apt-get update
+  sudo apt-get install -y ansible
 else
-    echo "ERROR: Could not find apt or pacman package manager"
-    echo "Supported package managers: apt, pacman"
-    exit 1
+  echo "Unsupported package manager: expected pacman or apt-get" >&2
+  exit 1
 fi
 
-echo "Ansible installation completed successfully!"
+echo "Ansible installed. Next: cd ansible && make setup-desktop"
