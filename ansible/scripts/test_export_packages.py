@@ -20,137 +20,153 @@ def load_module():
 export_packages = load_module()
 
 
-class ParseGoInstallTests(unittest.TestCase):
+class ParseGoTests(unittest.TestCase):
     def test_normalizes_version_to_latest(self):
         self.assertEqual(
-            export_packages.parse_go_install(
-                "go install github.com/example/tool@v1.2.3"
-            ),
-            "go install github.com/example/tool@latest",
+            export_packages.parse_go("go install github.com/example/tool@v1.2.3"),
+            ["github.com/example/tool@latest"],
         )
 
     def test_preserves_flags(self):
         self.assertEqual(
-            export_packages.parse_go_install(
+            export_packages.parse_go(
                 'go install -ldflags "-s -w" github.com/tristanisham/zvm@latest'
             ),
-            'go install -ldflags "-s -w" github.com/tristanisham/zvm@latest',
+            ['-ldflags "-s -w" github.com/tristanisham/zvm@latest'],
         )
 
     def test_rejects_invalid_module(self):
-        self.assertIsNone(export_packages.parse_go_install("go install not-a-module"))
+        self.assertEqual(export_packages.parse_go("go install not-a-module"), [])
+
+    def test_ignores_non_go_install(self):
+        self.assertEqual(export_packages.parse_go("go build ./..."), [])
 
 
-class ParseCargoInstallTests(unittest.TestCase):
+class ParseCargoTests(unittest.TestCase):
     def test_parses_locked_package(self):
         self.assertEqual(
-            export_packages.parse_cargo_install("cargo install --locked zellij"),
-            [{"type": "locked", "pkg": "zellij"}],
+            export_packages.parse_cargo("cargo install --locked zellij"),
+            ["zellij"],
         )
 
     def test_parses_git_install(self):
         self.assertEqual(
-            export_packages.parse_cargo_install(
+            export_packages.parse_cargo(
                 "cargo install --git https://github.com/example/repo tool"
             ),
-            [{"type": "git", "url": "https://github.com/example/repo", "bin": "tool"}],
+            ["--git https://github.com/example/repo tool"],
         )
 
     def test_expands_multiple_packages(self):
         self.assertEqual(
-            export_packages.parse_cargo_install("cargo install a b --force"),
-            [{"type": "force", "pkg": "a"}, {"type": "force", "pkg": "b"}],
+            export_packages.parse_cargo("cargo install a b --force"),
+            ["a", "b"],
         )
 
+    def test_excludes_known_non_tool_crates(self):
+        self.assertEqual(export_packages.parse_cargo("cargo install --locked rustc"), [])
 
-class CollectTests(unittest.TestCase):
-    def test_collect_go_dedupes_and_sorts(self):
-        with tempfile.TemporaryDirectory() as td:
-            yaml_path = Path(td) / "go.yaml"
-            yaml_path.write_text(
-                "    - name: Install Golang Tools\n"
-                "      ansible.builtin.shell: |\n"
-                "        go install github.com/b/tool@v1.0.0\n"
-                "        go install github.com/a/tool@v1.0.0\n"
-                "        go install github.com/a/tool@v2.0.0\n",
-                encoding="utf-8",
-            )
-            with (
-                mock.patch.object(export_packages, "_atuin", return_value=[]),
-                mock.patch.object(export_packages, "_zsh_history", return_value=[]),
-                mock.patch.object(export_packages, "_bash_history", return_value=[]),
-            ):
-                self.assertEqual(
-                    export_packages.collect_go(yaml_path),
-                    [
-                        "go install github.com/a/tool@latest",
-                        "go install github.com/b/tool@latest",
-                    ],
-                )
-
-    def test_collect_cargo_prefers_locked_over_force(self):
-        with tempfile.TemporaryDirectory() as td:
-            yaml_path = Path(td) / "rust.yaml"
-            yaml_path.write_text(
-                "    - name: Install Cargo Tools\n"
-                "      ansible.builtin.shell: |\n"
-                "        cargo install --force ripgrep\n"
-                "        cargo install --locked ripgrep\n",
-                encoding="utf-8",
-            )
-            with (
-                mock.patch.object(export_packages, "_atuin", return_value=[]),
-                mock.patch.object(export_packages, "_zsh_history", return_value=[]),
-                mock.patch.object(export_packages, "_bash_history", return_value=[]),
-            ):
-                self.assertEqual(
-                    export_packages.collect_cargo(yaml_path),
-                    ["cargo install --locked ripgrep"],
-                )
+    def test_ignores_non_cargo_install(self):
+        self.assertEqual(export_packages.parse_cargo("cargo build --release"), [])
 
 
-class UpdateYamlTests(unittest.TestCase):
-    def test_updates_block_form_task(self):
+class YamlHelperTests(unittest.TestCase):
+    def test_yaml_scalar_quotes_unsafe_values(self):
+        self.assertEqual(export_packages.yaml_scalar("simple-name"), "simple-name")
+        self.assertEqual(
+            export_packages.yaml_scalar("--git https://github.com/x/y z"),
+            "'--git https://github.com/x/y z'",
+        )
+
+    def test_yaml_item_unquotes(self):
+        self.assertEqual(
+            export_packages.yaml_item("'--git https://github.com/x/y z'"),
+            "--git https://github.com/x/y z",
+        )
+        self.assertEqual(export_packages.yaml_item('"foo"'), "foo")
+        self.assertEqual(export_packages.yaml_item("foo"), "foo")
+
+
+class UpdateTests(unittest.TestCase):
+    def test_updates_go_tools_list(self):
         with tempfile.TemporaryDirectory() as td:
             yaml_path = Path(td) / "go.yaml"
             yaml_path.write_text(
                 "- name: Example\n"
                 "  hosts: 127.0.0.1\n"
-                "  tasks:\n"
-                "    - name: Install Golang Tools\n"
-                "      ansible.builtin.shell: |\n"
-                "        go install old/tool@latest\n",
+                "  vars:\n"
+                "    go_tools:\n"
+                "      - github.com/b/tool@latest\n"
+                "      - github.com/a/tool@latest\n"
+                "  tasks: []\n",
                 encoding="utf-8",
             )
-            export_packages.update_yaml(
-                yaml_path,
-                "Install Golang Tools",
-                ["go install github.com/new/tool@latest"],
-            )
+            with mock.patch.object(
+                export_packages,
+                "history",
+                return_value=[
+                    "go install github.com/c/tool@v1.0.0",
+                    "go install github.com/a/tool@v2.0.0",
+                ],
+            ):
+                export_packages.update(
+                    yaml_path, "go_tools", export_packages.parse_go, "go install"
+                )
             content = yaml_path.read_text(encoding="utf-8")
-            self.assertIn("go install github.com/new/tool@latest", content)
-            self.assertNotIn("old/tool@latest", content)
+            self.assertIn("      - github.com/a/tool@latest\n", content)
+            self.assertIn("      - github.com/b/tool@latest\n", content)
+            self.assertIn("      - github.com/c/tool@latest\n", content)
+            self.assertLess(
+                content.index("github.com/a/tool@latest"),
+                content.index("github.com/b/tool@latest"),
+            )
 
-    def test_updates_dict_form_task(self):
+    def test_updates_cargo_tools_list_dedupes_by_crate(self):
         with tempfile.TemporaryDirectory() as td:
             yaml_path = Path(td) / "rust.yaml"
             yaml_path.write_text(
                 "- name: Example\n"
                 "  hosts: 127.0.0.1\n"
-                "  tasks:\n"
-                "    - name: Install Cargo Tools\n"
-                "      ansible.builtin.shell:\n"
-                "        cmd: cargo install --force old\n"
-                "        executable: /bin/bash\n",
+                "  vars:\n"
+                "    cargo_tools:\n"
+                "      - ripgrep\n"
+                "  tasks: []\n",
                 encoding="utf-8",
             )
-            export_packages.update_yaml(
-                yaml_path, "Install Cargo Tools", ["cargo install --locked new"]
-            )
+            with mock.patch.object(
+                export_packages,
+                "history",
+                return_value=[
+                    "cargo install --locked ripgrep",
+                    "cargo install --locked fd-find",
+                ],
+            ):
+                export_packages.update(
+                    yaml_path, "cargo_tools", export_packages.parse_cargo, "cargo install"
+                )
             content = yaml_path.read_text(encoding="utf-8")
-            self.assertIn("ansible.builtin.shell: |", content)
-            self.assertIn("cargo install --locked new", content)
-            self.assertIn("executable: /bin/bash", content)
+            self.assertEqual(content.count("ripgrep"), 1)
+            self.assertIn("      - fd-find\n", content)
+
+    def test_preserves_comments_in_list(self):
+        with tempfile.TemporaryDirectory() as td:
+            yaml_path = Path(td) / "rust.yaml"
+            yaml_path.write_text(
+                "- name: Example\n"
+                "  vars:\n"
+                "    cargo_tools:\n"
+                "      # keep this\n"
+                "      - ripgrep\n"
+                "  tasks: []\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(export_packages, "history", return_value=[]):
+                export_packages.update(
+                    yaml_path, "cargo_tools", export_packages.parse_cargo, "cargo install"
+                )
+            content = yaml_path.read_text(encoding="utf-8")
+            self.assertIn("      # keep this\n", content)
+            self.assertIn("      - ripgrep\n", content)
 
 
 if __name__ == "__main__":
