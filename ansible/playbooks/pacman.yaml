@@ -1,6 +1,6 @@
 - name: Setup Pacman
   hosts: 127.0.0.1
-  become: yes
+  become: true
   become_user: root
   tasks:
     - name: Enable Colour in pacman.conf
@@ -29,8 +29,7 @@
           - preload
         use: yay
         state: present
-      become: no
-
+      become: false
     - name: Start Preload
       ansible.builtin.systemd_service:
         name: preload
@@ -43,8 +42,7 @@
           - pacman-contrib
         use: yay
         state: present
-      become: no
-
+      become: false
     - name: Start paccache.timer
       ansible.builtin.systemd_service:
         name: paccache.timer

@@ -1,6 +1,6 @@
 - name: Setup Environment
   hosts: 127.0.0.1
-  become: yes
+  become: true
   become_user: root
   tasks:
     - name: Add Language to Environment
@@ -9,7 +9,7 @@
         line: "LANG=en_GB.utf-8"
         state: present
         create: true
-        mode: 0644
+        mode: "0644"
         owner: root
         group: root
 
@@ -19,6 +19,6 @@
         line: "LC_ALL=en_GB.utf-8"
         state: present
         create: true
-        mode: 0644
+        mode: "0644"
         owner: root
         group: root

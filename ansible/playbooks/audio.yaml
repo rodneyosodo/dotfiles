@@ -14,15 +14,13 @@
       community.general.modprobe:
         name: btusb
         state: present
-      become: yes
-
+      become: true
     - name: Start and enable Bluetooth service
       ansible.builtin.systemd_service:
         name: bluetooth
         state: started
         enabled: true
-      become: yes
-
+      become: true
     - name: Install audio utilities
       kewlfft.aur.aur:
         name:

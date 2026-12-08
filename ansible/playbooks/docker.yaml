@@ -17,11 +17,10 @@
         name: docker
         state: started
         enabled: true
-      become: yes
-
+      become: true
     - name: Add current user to docker group
       ansible.builtin.user:
         name: "{{ docker_user }}"
         groups: docker
         append: true
-      become: yes
+      become: true

@@ -33,8 +33,7 @@
               {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/pacman
             mode: "0440"
             validate: /usr/sbin/visudo -cf %s
-          become: yes
-
+          become: true
         - name: Ensure yay build directory exists
           ansible.builtin.file:
             path: "{{ ansible_facts['env']['HOME'] }}/.cache/yay"
@@ -46,30 +45,27 @@
             name: "{{ package_list }}"
             use: yay
             state: present
-          become: no
-
+          become: false
         - name: Install Syncthing
           kewlfft.aur.aur:
             name:
               - syncthing
             use: yay
             state: present
-          become: no
-
+          become: false
         - name: Install Reflector
           kewlfft.aur.aur:
             name:
               - reflector
             use: yay
             state: present
-          become: no
+          become: false
       always:
         - name: Remove temporary passwordless sudo for pacman
           ansible.builtin.file:
             path: "{{ aur_sudoers_file }}"
             state: absent
-          become: yes
-
+          become: true
     - name: Remove unnecessary GNOME packages
       community.general.pacman:
         name:
@@ -79,8 +75,7 @@
           - gnome-maps
           - gnome-tour
         state: absent
-      become: yes
-
+      become: true
     - name: Start Syncthing user service
       ansible.builtin.systemd_service:
         name: syncthing
@@ -93,14 +88,12 @@
         name: tailscaled
         state: started
         enabled: true
-      become: yes
-
+      become: true
     - name: Check reflector configuration
       ansible.builtin.stat:
         path: /etc/pacman.d/mirrorlist.bak
       register: reflector_backup
-      become: yes
-
+      become: true
     - name: Backup pacman mirrorlist before reflector update
       ansible.builtin.copy:
         src: /etc/pacman.d/mirrorlist
@@ -108,11 +101,10 @@
         remote_src: true
         mode: "0644"
       when: not reflector_backup.stat.exists
-      become: yes
-
+      become: true
     - name: Update pacman mirrorlist with reflector
       ansible.builtin.command:
         cmd: reflector --verbose --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist
       register: reflector_update
       changed_when: reflector_update.rc == 0
-      become: yes
+      become: true
