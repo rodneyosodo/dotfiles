@@ -86,7 +86,7 @@
       "default_config_options": {
         "mode": "build",
         "effort": "high",
-        "model": "opencode/iceman-free",
+        "model": "opencode-go/deepseek-v4.1-flash",
       },
       "type": "registry",
     },
@@ -159,6 +159,11 @@
   },
   "scroll_beyond_last_line": "one_page",
   "agent": {
+    "commit_message_model": {
+      "provider": "opencode",
+      "model": "go/subq-savant-1.4-free",
+      "enable_thinking": false
+    },
     "dock": "right",
     "default_model": {
       "effort": "max",

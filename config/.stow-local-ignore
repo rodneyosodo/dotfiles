@@ -1,2 +1,4 @@
-Makefile
-README.md
+^/Makefile$
+^/README\.md$
+^/scripts$
+^/\.ruff_cache$
