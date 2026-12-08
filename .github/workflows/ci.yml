@@ -1,0 +1,59 @@
+name: CI
+
+"on":
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install lint/test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          python -m pip install --upgrade pip
+          pip install ansible ansible-lint yamllint ruff
+          # shfmt
+          SHFMT_VERSION="3.10.0"
+          curl -fsSL -o /usr/local/bin/shfmt \
+            "https://github.com/mvdan/sh/releases/download/v${SHFMT_VERSION}/shfmt_v${SHFMT_VERSION}_linux_amd64"
+          chmod +x /usr/local/bin/shfmt
+
+      - name: Install Ansible collections
+        run: |
+          ansible-galaxy collection install community.general kewlfft.aur
+
+      - name: Shellcheck
+        run: |
+          shellcheck -x install.sh config/scripts/check-stow.sh scripts/lint.sh scripts/manual-steps.sh
+
+      - name: shfmt
+        run: |
+          shfmt -d -i 2 -ci -sr install.sh config/scripts/check-stow.sh scripts/lint.sh scripts/manual-steps.sh
+
+      - name: Python compile
+        run: |
+          python -m py_compile ansible/scripts/export_packages.py
+
+      - name: Ruff
+        run: |
+          ruff check ansible/scripts
+
+      - name: YAML lint
+        run: |
+          yamllint -c .yamllint.yml .
+
+      - name: Ansible lint
+        run: |
+          cd ansible && ansible-lint
+
+      - name: Unit tests
+        run: |
+          python -m unittest discover -s ansible/scripts -p 'test_*.py'
