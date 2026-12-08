@@ -1,7 +1,7 @@
 - name: Setup Environment
   hosts: 127.0.0.1
   become: yes
-  become_user: root  
+  become_user: root
   tasks:
     - name: Add Language to Environment
       ansible.builtin.lineinfile:

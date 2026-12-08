@@ -1,120 +1,76 @@
-- name: Ping all hosts
+- name: Install desktop packages and user services
   hosts: 127.0.0.1
   vars:
-    package_file: "desktop.txt"
+    package_file: "{{ playbook_dir }}/desktop.txt"
+    aur_sudoers_file: /etc/sudoers.d/11-install-aur
   tasks:
     - name: Read package list from file
-      slurp:
+      ansible.builtin.slurp:
         src: "{{ package_file }}"
       register: package_file_content
       delegate_to: localhost
 
     - name: Set package list variable
-      set_fact:
-        package_list: "{{ (package_file_content['content'] | b64decode).split('\n') | select('regex', '^[a-zA-Z0-9_-]+$') | list }}"
+      ansible.builtin.set_fact:
+        package_list: >-
+          {{
+            (package_file_content['content'] | b64decode).splitlines()
+            | map('trim')
+            | reject('equalto', '')
+            | reject('match', '^#')
+            | select('match', '^[A-Za-z0-9@._+-]+$')
+            | list
+            | unique
+            | sort
+          }}
 
-    - name: Run the equivalent of "pacman -Sy" as a separate step
-      community.general.pacman:
-        update_cache: true
-      become: yes
-      remote_user: root
+    - name: Install AUR/desktop packages with temporary pacman sudoers
+      block:
+        - name: Configure temporary passwordless sudo for pacman during AUR installs
+          ansible.builtin.copy:
+            dest: "{{ aur_sudoers_file }}"
+            content: |
+              {{ ansible_facts['user_id'] }} ALL=(ALL) NOPASSWD: /usr/bin/pacman
+            mode: "0440"
+            validate: /usr/sbin/visudo -cf %s
+          become: yes
 
-    - name: Run the equivalent of "pacman -Su" as a separate step
-      community.general.pacman:
-        upgrade: true
-      become: yes
-      remote_user: root
+        - name: Ensure yay build directory exists
+          ansible.builtin.file:
+            path: "{{ ansible_facts['env']['HOME'] }}/.cache/yay"
+            state: directory
+            mode: "0755"
 
-    # Packages that left the AUR for the official repos under another name,
-    # and conflict with it. pacman's answer to "remove the old one?" under
-    # --noconfirm is no, which fails the install below, so remove them first.
-    # A no-op where they aren't installed.
-    - name: Remove AUR packages replaced by official ones
-      community.general.pacman:
-        name:
-          - amdgpu_top-bin  # now amdgpu_top in extra
-        state: absent
-      become: yes
+        - name: Install packages from desktop package manifest
+          kewlfft.aur.aur:
+            name: "{{ package_list }}"
+            use: yay
+            state: present
+          become: no
 
-    # AUR installs run as aur_builder, created by yay.yaml with passwordless
-    # pacman. Your own account never gets passwordless sudo.
-    - name: Install packages using yay
-      kewlfft.aur.aur:
-        name: "{{ package_list }}"
-        use: yay
-        state: latest
-      become: yes
-      become_user: aur_builder
+        - name: Install Syncthing
+          kewlfft.aur.aur:
+            name:
+              - syncthing
+            use: yay
+            state: present
+          become: no
 
-    # The desktop shell (Hyprland Lua config, Quickshell bar, Hokum, Vicinae,
-    # hypridle/hyprlock, dusk) needs these whether or not desktop.txt has
-    # them. desktop.txt is regenerated from `pacman -Qqe`, which drops
-    # anything installed as a dependency, so they are pinned here instead.
-    - name: Install desktop shell packages
-      kewlfft.aur.aur:
-        name:
-          - hyprland
-          - quickshell            # bar
-          - hokum-bin             # notifications
-          - vicinae-bin           # launcher
-          - hypridle              # idle: dim, lock, screen off, suspend
-          - hyprlock              # lock screen
-          - awww                  # wallpaper
-          - ghostty               # terminal
-          - otf-codenewroman-nerd # bar, lock screen and popup font (Propo)
-          - libpulse              # pactl: volume (PulseAudio)
-          - pavucontrol
-          - playerctl             # media keys
-          - brightnessctl         # brightness keys, idle dimming
-          - upower                # battery
-          - bluez
-          - bluez-utils
-          - networkmanager        # network item, nmtui
-          - btop                  # CPU/memory/disk click
-          - flameshot             # SUPER+O
-          - libnotify             # notify-send (ai-usagebar, calendar)
-          - xdg-utils             # xdg-open for meeting links
-          - python                # clock popup calendar sync
-          - stow
-          # Build dependencies of dusk (rust.yaml)
-          - libxkbcommon
-          - wayland
-          - vulkan-icd-loader
-        use: yay
-        state: present
-      become: yes
-      become_user: aur_builder
+        - name: Install Reflector
+          kewlfft.aur.aur:
+            name:
+              - reflector
+            use: yay
+            state: present
+          become: no
+      always:
+        - name: Remove temporary passwordless sudo for pacman
+          ansible.builtin.file:
+            path: "{{ aur_sudoers_file }}"
+            state: absent
+          become: yes
 
-    - name: Enable desktop shell user services
-      ansible.builtin.systemd_service:
-        name: "{{ item }}"
-        enabled: true
-        scope: user
-      loop:
-        - hokum.service     # notifications
-        - hypridle.service  # idle and lock-before-sleep
-      become: no
-
-    # Calendar links are credentials, so the feed list lives outside the
-    # dotfiles. Create an empty one, private, without touching an existing
-    # file. See config/.config/quickshell/README.md.
-    - name: Create the calendar feed list
-      ansible.builtin.copy:
-        dest: "{{ ansible_facts['env']['HOME'] }}/.config/quickshell-calendars.json"
-        content: |
-          [
-              {
-                  "name": "Google",
-                  "url": "",
-                  "color": "#89b4fa",
-                  "enabled": true
-              }
-          ]
-        mode: "0600"
-        force: false
-      become: no
-
-    - name: Remove unnecessary packages
+    - name: Remove unnecessary GNOME packages
       community.general.pacman:
         name:
           - gnome-connections
@@ -124,39 +80,39 @@
           - gnome-tour
         state: absent
       become: yes
-      become_user: root
 
-    - name: Install Syncthing
-      community.general.pacman:
-        name:
-          - syncthing
-        state: present
-      become: yes
-
-    - name: Start Syncthing Service
+    - name: Start Syncthing user service
       ansible.builtin.systemd_service:
         name: syncthing
         state: started
         enabled: true
         scope: user
-      register: syncthing
 
-    - name: Start tailscaled
+    - name: Start tailscaled system service
       ansible.builtin.systemd_service:
         name: tailscaled
         state: started
         enabled: true
       become: yes
 
-    - name: Install Reflector
-      community.general.pacman:
-        name:
-          - reflector
-        state: present
+    - name: Check reflector configuration
+      ansible.builtin.stat:
+        path: /etc/pacman.d/mirrorlist.bak
+      register: reflector_backup
       become: yes
 
-    - name: Update mirrorlist
-      ansible.builtin.shell: |
-        cp /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.bak
-        reflector --verbose --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist
+    - name: Backup pacman mirrorlist before reflector update
+      ansible.builtin.copy:
+        src: /etc/pacman.d/mirrorlist
+        dest: /etc/pacman.d/mirrorlist.bak
+        remote_src: true
+        mode: "0644"
+      when: not reflector_backup.stat.exists
+      become: yes
+
+    - name: Update pacman mirrorlist with reflector
+      ansible.builtin.command:
+        cmd: reflector --verbose --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist
+      register: reflector_update
+      changed_when: reflector_update.rc == 0
       become: yes

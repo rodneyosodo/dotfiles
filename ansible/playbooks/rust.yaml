@@ -5,71 +5,84 @@
     # entry, or a git source as "--git <url> <crate>". Kept up to date by
     # `make export-cargo-packages`, which only rewrites this list.
     cargo_tools:
-      - "--git https://github.com/rodneyosodo/dusk dusk"
-      - TidyTUI
+      - '--git https://github.com/absmach/synth synth-cli'
+      - '--git https://github.com/akiomik/mado mado'
+      - '--git https://github.com/bytebeamio/rumqtt rumqttd'
+      - '--git https://github.com/curlpipe/ox'
+      - '--git https://github.com/denisepattenson/perlin-terminal'
+      - '--git https://github.com/rodneyosodo/dusk dusk'
       - agent-browser
       - ai-usagebar
+      - alacritty
       - bandwhich
+      - bandwich
       - cargo-component
       - cargo-dist
+      - cargo-edit
       - cargo-generate
       - cargo-shear
       - cargo-tarpaulin
+      - cargo-update
       - cargo-upgrades
       - clorinde
       - dtop
       - du-dust
       - dua-cli
       - fd-find
+      - git-cliff
       - gqlint
       - jwt-cli
       - lumen
+      - mado
+      - medium-to-markdown
+      - mini-redis
+      - omnyssh
+      - oxker
       - pg-extras
+      - release-plz
       - ripgrep
+      - rumdl
+      - rustnet-monitor
       - selene
+      - sleek
+      - TidyTUI
       - trippy
+      - ttl
       - wasm-pack
       - wkg
+      - yaml-lint
       - zellij
   tasks:
     - name: Install Rustup if not already installed
-      community.general.pacman:
+      kewlfft.aur.aur:
         name:
           - rustup
+        use: yay
         state: present
-      become: yes
 
-    # Arch's rustup ships without a toolchain; nothing below works until
-    # there is a default one.
-    - name: Install the stable toolchain and make it the default
-      ansible.builtin.command: rustup default stable
-      register: rustup_default
-      changed_when: "'installed' in rustup_default.stdout + rustup_default.stderr"
+    # Arch's rustup ships without a default toolchain; targets/components need one.
+    - name: Install Rust toolchains and components
+      ansible.builtin.shell: |
+        set -euo pipefail
+        rustup default stable
+        rustup update stable
+        rustup target add wasm32-wasip1 wasm32-wasip2 wasm32-unknown-unknown
+        rustup component add clippy rustfmt rust-std
+        rustup toolchain install nightly-2018-12-27
+        # Floating nightly can fail to update when a previous install is corrupted.
+        if ! rustup toolchain install nightly; then
+          rustup toolchain uninstall nightly || rm -rf "${RUSTUP_HOME:-$HOME/.rustup}/toolchains/nightly-x86_64-unknown-linux-gnu"
+          rustup toolchain install nightly
+        fi
+      args:
+        executable: /bin/bash
+      register: rustup_setup
+      changed_when: >-
+        'updated' in ((rustup_setup.stdout | default('')) ~ (rustup_setup.stderr | default(''))) | lower
+        or 'installing' in ((rustup_setup.stdout | default('')) ~ (rustup_setup.stderr | default(''))) | lower
+        or 'installed' in ((rustup_setup.stdout | default('')) ~ (rustup_setup.stderr | default(''))) | lower
+        or 'downloading' in ((rustup_setup.stdout | default('')) ~ (rustup_setup.stderr | default(''))) | lower
 
-    - name: Update toolchains
-      ansible.builtin.command: rustup update
-      changed_when: "'updated' in rustup_update.stdout + rustup_update.stderr"
-      register: rustup_update
-
-    - name: Install extra toolchains
-      ansible.builtin.command: rustup toolchain install nightly nightly-2018-12-27
-      register: rustup_toolchains
-      changed_when: "'installed' in rustup_toolchains.stdout + rustup_toolchains.stderr"
-
-    # wasm32-wasi was removed in Rust 1.84; wasm32-wasip1 replaces it.
-    - name: Add targets
-      ansible.builtin.command: rustup target add wasm32-wasip1 wasm32-wasip2 wasm32-unknown-unknown
-      register: rustup_targets
-      changed_when: "'installing' in rustup_targets.stderr"
-
-    - name: Add components
-      ansible.builtin.command: rustup component add clippy rustfmt rust-std
-      register: rustup_components
-      changed_when: "'installing' in rustup_components.stderr"
-
-    # Without --force, cargo skips a crate that is already up to date and
-    # upgrades it when a newer release exists. Every item runs; the task
-    # fails at the end if any of them did.
     - name: Install Cargo Tools
       ansible.builtin.command: "cargo install --locked {{ item }}"
       loop: "{{ cargo_tools }}"

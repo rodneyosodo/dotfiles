@@ -2,19 +2,21 @@
   hosts: 127.0.0.1
   tasks:
     - name: Install AMD GPU Utilities
-      community.general.pacman:
+      kewlfft.aur.aur:
         name:
           - amd-ucode
-          - amdgpu_top  # in extra; the AUR amdgpu_top-bin is gone
+          - amdgpu_top
           - mesa
           - xf86-video-amdgpu
           - vulkan-radeon
           - vulkan-icd-loader
           - libva-mesa-driver
+        use: yay
         state: present
-      become: yes
 
-    # amd-ucode is loaded through the GRUB config.
-    - name: Update GRUB
-      ansible.builtin.command: grub-mkconfig -o /boot/grub/grub.cfg
+    - name: Update GRUB configuration
+      ansible.builtin.command:
+        cmd: grub-mkconfig -o /boot/grub/grub.cfg
       become: yes
+      register: grub_update
+      changed_when: grub_update.rc == 0

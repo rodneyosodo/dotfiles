@@ -1,0 +1,13 @@
+profile: basic
+
+exclude_paths:
+  - .cache/
+  - .ruff_cache/
+
+skip_list:
+  - yaml[line-length]
+
+warn_list:
+  - command-instead-of-shell
+  - no-changed-when
+  - risky-shell-pipe

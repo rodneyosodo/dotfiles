@@ -1,27 +1,27 @@
-- name: Docker Setup After Install
+- name: Configure Docker
   hosts: 127.0.0.1
+  vars:
+    docker_user: "{{ ansible_facts.get('user_id', lookup('env', 'USER')) }}"
   tasks:
-    - name: Install Docker if not already installed
-      community.general.pacman:
+    - name: Install Docker packages
+      kewlfft.aur.aur:
         name:
           - docker
           - docker-buildx
           - docker-compose
+        use: yay
         state: present
-      become: yes
 
-    - name: Start Docker
+    - name: Start and enable Docker service
       ansible.builtin.systemd_service:
         name: docker
         state: started
         enabled: true
       become: yes
 
-    # Whoever runs the playbook. Membership of `docker` is root-equivalent;
-    # it takes effect at the next login.
-    - name: Add Current User to Docker Group
+    - name: Add current user to docker group
       ansible.builtin.user:
-        name: "{{ ansible_facts['env']['USER'] }}"
+        name: "{{ docker_user }}"
         groups: docker
         append: true
       become: yes

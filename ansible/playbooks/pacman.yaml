@@ -23,14 +23,13 @@
       community.general.pacman:
         upgrade: true
 
-    # AUR: built as aur_builder (see yay.yaml).
     - name: Install Preload
       kewlfft.aur.aur:
         name:
           - preload
         use: yay
-        state: latest
-      become_user: aur_builder
+        state: present
+      become: no
 
     - name: Start Preload
       ansible.builtin.systemd_service:
@@ -38,12 +37,13 @@
         state: started
         enabled: true
 
-    # Official repos: plain pacman. yay refuses to run as root.
     - name: Install pacman-contrib
-      community.general.pacman:
+      kewlfft.aur.aur:
         name:
           - pacman-contrib
-        state: latest
+        use: yay
+        state: present
+      become: no
 
     - name: Start paccache.timer
       ansible.builtin.systemd_service:

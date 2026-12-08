@@ -5,6 +5,7 @@ alacritty
 amd-ucode
 amdgpu_top
 ansible
+ansible-lint
 appmenu-gtk-module
 arduino-cli
 arduino-ide-bin
@@ -12,6 +13,7 @@ asciinema
 atuin
 aurpublish
 awww
+azure-cli
 bandwhich
 baobab
 base
@@ -42,8 +44,10 @@ commitizen-go
 copyq
 ctop
 dbeaver
+debtap
 dialog
 discord
+distrobox
 dmidecode
 docker
 docker-buildx
@@ -51,9 +55,12 @@ docker-compose
 dog
 dolphin
 downgrade
+dusk-menu-bin
 easyeda-bin
 efibootmgr
+elixir
 epiphany
+erlang
 eslint
 esp-idf
 esptool
@@ -117,12 +124,14 @@ gvfs-nfs
 gvfs-onedrive
 gvfs-smb
 gvfs-wsdd
-hellwal
+hdparm
+helix
 helm
 hokum-bin
 html-xml-utils
 htop
 httpie
+hunk-bin
 hyperfine
 hypridle
 hyprland
@@ -130,8 +139,10 @@ hyprlock
 hyprpicker
 inetutils
 inkscape
+inotify-tools
 ipython
 iwd
+jadx
 jq
 just
 k6
@@ -140,8 +151,10 @@ keychain
 kicad
 kicad-library
 kicad-library-3d
+kind
 kitty
 kompose
+ladybird-nightly-git
 lazydocker
 lazygit
 lazysql
@@ -160,6 +173,7 @@ mado
 malcontent
 markdownlint-cli
 minicom
+mold
 mosquitto
 msedit
 mtr
@@ -189,6 +203,7 @@ parallel
 pavucontrol
 pika-backup
 platformio-core
+playerctl
 pnpm
 polkit-gnome
 polkit-kde-agent
@@ -229,7 +244,9 @@ ruff
 rustup
 rygel
 sddm
+sg3_utils
 shellcheck
+shfmt
 skopeo
 slack-desktop
 slurp
@@ -242,8 +259,10 @@ stow
 sushi
 swtpm
 syncthing
+t3code-bin
 tailscale
 tecla
+terax-bin
 terraform
 texlive-basic
 texlive-fontsrecommended
@@ -296,7 +315,10 @@ xorg-xinit
 yamllint
 yarn
 yay
+yazi
 yelp
+yogurt-appimage
+zapfast-bin
 zed
 zellij
 zen-browser-bin

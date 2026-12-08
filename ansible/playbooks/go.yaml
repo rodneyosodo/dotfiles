@@ -1,36 +1,54 @@
-- name: Go Setup After Install
+- name: Install Go and Go tools
   hosts: 127.0.0.1
   vars:
     # Installed with `go install <entry>`: flags (if any), then module@version.
     # Kept up to date by `make export-go-packages`, which only rewrites this list.
     go_tools:
       - '-ldflags "-s -w" github.com/tristanisham/zvm@latest'
-      - github.com/Zxilly/go-size-analyzer/cmd/gsa@latest
+      - "-tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@latest"
+      - fortio.org/fortio@latest
+      - github.com/alexkohler/unimport@latest
+      - github.com/apache/skywalking-eyes/cmd/license-eye@latest
       - github.com/asdf-vm/asdf/cmd/asdf@latest
+      - github.com/baalimago/duls@latest
+      - github.com/birdayz/kaf/cmd/kaf@latest
+      - github.com/darrenburns/posting/v3/cmd/posting@latest
+      - github.com/denis-tingaikin/go-header/cmd/go-header@latest
       - github.com/derailed/k9s@latest
+      - github.com/fullstorydev/grpcurl/cmd/grpcurl@latest
       - github.com/go-critic/go-critic/cmd/gocritic@latest
       - github.com/go-delve/delve/cmd/dlv@latest
       - github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+      - github.com/google/go-licenses/v2@latest
       - github.com/google/pprof@latest
       - github.com/goreleaser/goreleaser/v2@latest
       - github.com/jesseduffield/lazygit@latest
+      - github.com/k3d-io/k3d/v5@latest
+      - github.com/KnockOutEZ/diffdeck/cmd/diffdeck@latest
+      - github.com/mentasystems/gox/cmd/gox@latest
+      - github.com/nats-io/gnatsd@latest
+      - github.com/nats-io/nats-top@latest
       - github.com/oligot/go-mod-upgrade@latest
       - github.com/orlangure/gocovsh@latest
       - github.com/ramonvermeulen/whosthere@latest
+      - github.com/tetafro/godot/cmd/godot@latest
       - github.com/vektra/mockery/v3@latest
+      - github.com/Zxilly/go-size-analyzer/cmd/gsa@latest
+      - go.k6.io/xk6/cmd/xk6@latest
       - go.uber.org/nilaway/cmd/nilaway@latest
       - golang.org/x/tools/cmd/godoc@latest
       - golang.org/x/tools/cmd/goimports@latest
       - golang.org/x/tools/gopls@latest
       - google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
       - google.golang.org/protobuf/cmd/protoc-gen-go@latest
+      - mvdan.cc/sh/v3/cmd/shfmt@latest
   tasks:
     - name: Install Golang if not already installed
-      community.general.pacman:
+      kewlfft.aur.aur:
         name:
           - go
+        use: yay
         state: present
-      become: yes
 
     # Every item runs; the task fails at the end if any of them did.
     - name: Install Golang Tools
