@@ -2,7 +2,7 @@
 # Initialization code that may require console input (password prompts, [y/n]
 # confirmations, etc.) must go above this block; everything else may go below.
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+    source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
 # Set the directory we want to store zinit and plugins
@@ -10,21 +10,22 @@ ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 
 # Download Zinit, if it's not there yet
 if [ ! -d "$ZINIT_HOME" ]; then
-   mkdir -p "$(dirname $ZINIT_HOME)"
-   git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+    mkdir -p "$(dirname $ZINIT_HOME)"
+    git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
 fi
 
 # Download fzf, if it's not installed
 if [ ! -d "$HOME/.fzf" ]; then
-  git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
-  $HOME/.fzf/install
+    git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
+    $HOME/.fzf/install
 fi
 
 # Source/Load zinit
 source "${ZINIT_HOME}/zinit.zsh"
 
 # Add in Powerlevel10k
-zinit ice depth=1; zinit light romkatv/powerlevel10k
+zinit ice depth=1
+zinit light romkatv/powerlevel10k
 
 # Add in zsh plugins
 zinit light zsh-users/zsh-syntax-highlighting
@@ -57,13 +58,13 @@ mkdir -p "${OMZ_PLUGINS_DIR}"
 
 # Download cheatsheet.py and termcolor.py
 if [[ ! -f "${OMZ_PLUGINS_DIR}/cheatsheet.py" ]]; then
-  curl -o "${OMZ_PLUGINS_DIR}/cheatsheet.py" \
-    https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/plugins/aliases/cheatsheet.py
+    curl -o "${OMZ_PLUGINS_DIR}/cheatsheet.py" \
+        https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/plugins/aliases/cheatsheet.py
 fi
 
 if [[ ! -f "${OMZ_PLUGINS_DIR}/termcolor.py" ]]; then
-  curl -o "${OMZ_PLUGINS_DIR}/termcolor.py" \
-    https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/plugins/aliases/termcolor.py
+    curl -o "${OMZ_PLUGINS_DIR}/termcolor.py" \
+        https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/plugins/aliases/termcolor.py
 fi
 
 zinit load 'zsh-users/zsh-history-substring-search'
@@ -81,9 +82,9 @@ bindkey -e
 bindkey '^p' history-search-backward
 bindkey '^n' history-search-forward
 bindkey '^[w' kill-region
-bindkey  "^[[H"   beginning-of-line
-bindkey  "^[[F"   end-of-line
-bindkey  "^[[3~"  delete-char
+bindkey "^[[H" beginning-of-line
+bindkey "^[[F" end-of-line
+bindkey "^[[3~" delete-char
 # Interactive history search
 bindkey '^[[A' history-substring-search-up
 bindkey '^[[B' history-substring-search-down
@@ -107,8 +108,6 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' menu no
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls --color $realpath'
 
-
-
 # Aliases
 alias c='clear'
 alias cat='bat'
@@ -123,9 +122,9 @@ export BROWSER=brave
 
 # fd, else ripgrep, for fzf's file list (both in rust.yaml)
 if command -v fd &>/dev/null; then
-  export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+    export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
 elif command -v rg &>/dev/null; then
-  export FZF_DEFAULT_COMMAND='rg --files --hidden --glob "!.git"'
+    export FZF_DEFAULT_COMMAND='rg --files --hidden --glob "!.git"'
 fi
 export PATH=$PATH:/usr/local/go/bin
 export PATH=$PATH:~/.local/bin
@@ -143,19 +142,19 @@ export PATH=$PATH:~/.bun/bin
 
 # Shell integrations
 if command -v thefuck &>/dev/null; then
-  eval "$(thefuck --alias)"
+    eval "$(thefuck --alias)"
 fi
 
 if command -v fzf &>/dev/null; then
-  eval "$(fzf --zsh)"
+    eval "$(fzf --zsh)"
 fi
 
 if command -v pyenv &>/dev/null; then
-  eval "$(pyenv init - zsh)"
+    eval "$(pyenv init - zsh)"
 fi
 
 if command -v atuin &>/dev/null; then
-  eval "$(atuin init zsh)"
+    eval "$(atuin init zsh)"
 fi
 
 # SSH: the oh-my-zsh ssh-agent plugin (loaded above, configured by the
@@ -165,7 +164,7 @@ fi
 
 # NPM packages setup
 if [ ! -d "${HOME}/.npm-packages" ]; then
-  mkdir "${HOME}/.npm-packages"
+    mkdir "${HOME}/.npm-packages"
 fi
 NPM_PACKAGES="${HOME}/.npm-packages"
 export PATH="$PATH:$NPM_PACKAGES/bin"
@@ -186,30 +185,30 @@ alias act="/usr/bin/act"
 
 # Function to rebase last n commits and signoff
 function rebase_signoff() {
-  if [ $# -lt 1 ]; then
-    echo "Please provide the number of commits to rebase\nUsage: grs <number-of-commits>"
-    return
-  fi
+    if [ $# -lt 1 ]; then
+        echo "Please provide the number of commits to rebase\nUsage: grs <number-of-commits>"
+        return
+    fi
 
-  git rebase -i HEAD~$1 --exec "git commit --amend --no-edit --signoff -S"
+    git rebase -i HEAD~$1 --exec "git commit --amend --no-edit --signoff -S"
 }
 
 # Function to generate a random password
 function genpasswd() {
-  local length=$1
-  [ -z "$length" ] && length=16
-  tr -dc A-Za-z0-9_ < /dev/urandom | head -c ${length} | xargs
+    local length=$1
+    [ -z "$length" ] && length=16
+    tr -dc A-Za-z0-9_ </dev/urandom | head -c ${length} | xargs
 }
 
 # Function to clean docker containers
 function clean_docker() {
-  if [[ $(docker ps -a -q) ]]; then
-    docker stop $(docker ps -a -q) && docker rm $(docker ps -a -q)
-  fi
+    if [[ $(docker ps -a -q) ]]; then
+        docker stop $(docker ps -a -q) && docker rm $(docker ps -a -q)
+    fi
 }
 
 if command -v uv &>/dev/null; then
-  eval "$(uv generate-shell-completion zsh)"
+    eval "$(uv generate-shell-completion zsh)"
 fi
 
 # SDKMAN setup
@@ -223,8 +222,8 @@ export NVM_DIR="$([ -z "${XDG_CONFIG_HOME-}" ] && printf %s "${HOME}/.nvm" || pr
 # pnpm setup
 export PNPM_HOME="$HOME/.local/share/pnpm"
 case ":$PATH:" in
-  *":$PNPM_HOME:"*) ;;
-  *) export PATH="$PNPM_HOME:$PATH" ;;
+*":$PNPM_HOME:"*) ;;
+*) export PATH="$PNPM_HOME:$PATH" ;;
 esac
 
 # GVM setup
@@ -232,7 +231,7 @@ esac
 
 # OpenCode setup
 if [ -f "$HOME/.opencode/bin/opencode" ]; then
-  export PATH="$HOME/.opencode/bin:$PATH"
+    export PATH="$HOME/.opencode/bin:$PATH"
 fi
 # bun completions
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"

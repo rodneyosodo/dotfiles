@@ -70,15 +70,13 @@
     },
     "browse": {
       "command": "/home/rodneyosodo/.local/bin/browse",
-      "args": [
-        "mcp"
-      ]
+      "args": ["mcp"],
     },
   },
   "agent_servers": {
     "claude-acp": {
       "default_config_options": {
-        "model": "claude-opus-5"
+        "model": "claude-opus-5",
       },
       "type": "registry",
     },
@@ -162,7 +160,7 @@
     "commit_message_model": {
       "provider": "opencode",
       "model": "go/subq-savant-1.4-free",
-      "enable_thinking": false
+      "enable_thinking": false,
     },
     "dock": "right",
     "default_model": {

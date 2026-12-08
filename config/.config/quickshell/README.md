@@ -130,20 +130,3 @@ Under the hood: `scripts/calendar-sync.py` (Python standard library only) fetche
 ```bash
 python3 -I ~/.config/quickshell/scripts/calendar-sync.py | python3 -m json.tool | head -40
 ```
-
-## Files
-
-| File                                                                   | What                                            |
-| ---------------------------------------------------------------------- | ----------------------------------------------- |
-| `shell.qml`                                                            | Entry point: one bar per monitor                |
-| `Bar.qml`                                                              | Layout                                          |
-| `Theme.qml`                                                            | Colours (Catppuccin Mocha), fonts, sizes, icons |
-| `Widget.qml`, `Pill.qml`, `Tooltip.qml`                                | Shared building blocks                          |
-| `ClockItem.qml`, `ClockPopup.qml`, `ClockState.qml`                    | Clock, popup, zone offsets                      |
-| `CalendarState.qml`, `scripts/calendar-sync.py`                        | Calendar sync                                   |
-| `zones.json`                                                           | Time zones for the popup                        |
-| `AIUsage.qml`, `AIUsageItem.qml`, `AIUsageCard.qml`, `UsageRing.qml`   | AI plan usage (ai-usagebar)                     |
-| `Idle.qml`                                                             | Keep-awake toggle                               |
-| Other `*Item.qml`, `SysInfo.qml`, `Workspaces.qml`, `ActiveWindow.qml` | Bar items                                       |
-
-Icons are Nerd Font codepoints in `Theme.qml`, written as numbers because literal glyphs get lost when files are copied around.

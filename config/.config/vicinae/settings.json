@@ -9,27 +9,27 @@
 // Learn more about configuration at https://docs.vicinae.com/config
 
 {
-   "$schema": "https://vicinae.com/schemas/config.json",
-   "theme": {
-      "dark": {
-         "name": "gruvbox-dark"
+  "$schema": "https://vicinae.com/schemas/config.json",
+  "theme": {
+    "dark": {
+      "name": "gruvbox-dark"
+    }
+  },
+  "telemetry": {
+    "system_info": false
+  },
+  "providers": {
+    "files": {
+      "enabled": false
+    },
+    "snippets": {
+      "preferences": {
+        "enabled": true,
+        "undo": true,
+        "layout": "",
+        "prePasteDelay": "0",
+        "keyDelay": "2"
       }
-   },
-   "telemetry": {
-      "system_info": false
-   },
-   "providers": {
-      "files": {
-         "enabled": false
-      },
-      "snippets": {
-         "preferences": {
-            "enabled": true,
-            "undo": true,
-            "layout": "",
-            "prePasteDelay": "0",
-            "keyDelay": "2"
-         }
-      }
-   }
+    }
+  }
 }
