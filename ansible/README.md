@@ -12,21 +12,6 @@ make install-desktop    # refresh desktop manifest + Go/Cargo tools
 make check              # lint/static checks + ping --check
 ```
 
-## Playbook responsibilities
-
-| Playbook | Responsibility |
-| --- | --- |
-| `playbooks/yay.yaml` | Install yay AUR helper |
-| `playbooks/pacman.yaml` | Configure pacman, update/upgrade, preload, paccache timer |
-| `playbooks/packages/desktop.yaml` | Install desktop manifest, Syncthing, Tailscale, reflector; temporary pacman sudoers during AUR installs only |
-| `playbooks/amd.yaml` | AMD GPU packages and GRUB config update |
-| `playbooks/audio.yaml` | Bluetooth/audio packages and services |
-| `playbooks/docker.yaml` | Docker packages/service; add current user to docker group |
-| `playbooks/go.yaml` | Install Go and Go CLI tools |
-| `playbooks/rust.yaml` | Install Rust toolchains/components and Cargo tools |
-| `playbooks/environment.yaml` | Optional `/etc/environment` locale defaults |
-| `playbooks/ping.yaml` | Local connectivity/smoke test |
-
 ## Package export/import
 
 ```bash

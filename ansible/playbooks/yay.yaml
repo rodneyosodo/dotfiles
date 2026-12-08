@@ -8,6 +8,7 @@
   hosts: 127.0.0.1
   vars:
     build_directory: "/tmp/yay-build"
+
   tasks:
     - name: Install prerequisites
       community.general.pacman:
@@ -16,6 +17,7 @@
           - base-devel
         state: present
       become: true
+
     - name: Create the aur_builder account
       ansible.builtin.user:
         name: aur_builder
@@ -24,6 +26,7 @@
         home: /var/lib/aur_builder
         shell: /usr/bin/nologin
       become: true
+
     - name: Let aur_builder run pacman without a password
       ansible.builtin.copy:
         dest: /etc/sudoers.d/11-install-aur_builder
@@ -31,13 +34,13 @@
         mode: "0440"
         validate: /usr/sbin/visudo -cf %s
       become: true
-    # Older versions of these playbooks gave your own account passwordless
-    # pacman, which is passwordless root. Take it away.
+
     - name: Remove passwordless pacman from your account
       ansible.builtin.file:
         path: /etc/sudoers.d/11-install-aur
         state: absent
       become: true
+
     - name: Check if yay is installed
       ansible.builtin.command: yay --version
       register: yay_version

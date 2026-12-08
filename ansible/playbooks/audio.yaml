@@ -15,12 +15,14 @@
         name: btusb
         state: present
       become: true
+
     - name: Start and enable Bluetooth service
       ansible.builtin.systemd_service:
         name: bluetooth
         state: started
         enabled: true
       become: true
+
     - name: Install audio utilities
       kewlfft.aur.aur:
         name:

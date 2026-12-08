@@ -5,12 +5,12 @@
     # entry, or a git source as "--git <url> <crate>". Kept up to date by
     # `make export-cargo-packages`, which only rewrites this list.
     cargo_tools:
-      - '--git https://github.com/absmach/synth synth-cli'
-      - '--git https://github.com/akiomik/mado mado'
-      - '--git https://github.com/bytebeamio/rumqtt rumqttd'
-      - '--git https://github.com/curlpipe/ox'
-      - '--git https://github.com/denisepattenson/perlin-terminal'
-      - '--git https://github.com/rodneyosodo/dusk dusk'
+      - "--git https://github.com/absmach/synth synth-cli"
+      - "--git https://github.com/akiomik/mado mado"
+      - "--git https://github.com/bytebeamio/rumqtt rumqttd"
+      - "--git https://github.com/curlpipe/ox"
+      - "--git https://github.com/denisepattenson/perlin-terminal"
+      - "--git https://github.com/rodneyosodo/dusk dusk"
       - agent-browser
       - ai-usagebar
       - alacritty
@@ -52,6 +52,7 @@
       - wkg
       - yaml-lint
       - zellij
+
   tasks:
     - name: Install Rustup if not already installed
       kewlfft.aur.aur:
@@ -60,7 +61,6 @@
         use: yay
         state: present
 
-    # Arch's rustup ships without a default toolchain; targets/components need one.
     - name: Install Rust toolchains and components
       ansible.builtin.shell: |
         set -euo pipefail

@@ -42,6 +42,7 @@
       - google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
       - google.golang.org/protobuf/cmd/protoc-gen-go@latest
       - mvdan.cc/sh/v3/cmd/shfmt@latest
+
   tasks:
     - name: Install Golang if not already installed
       kewlfft.aur.aur:
@@ -50,7 +51,6 @@
         use: yay
         state: present
 
-    # Every item runs; the task fails at the end if any of them did.
     - name: Install Golang Tools
       ansible.builtin.command: "go install {{ item }}"
       loop: "{{ go_tools }}"

@@ -30,6 +30,7 @@
         use: yay
         state: present
       become: false
+
     - name: Start Preload
       ansible.builtin.systemd_service:
         name: preload
@@ -43,6 +44,7 @@
         use: yay
         state: present
       become: false
+
     - name: Start paccache.timer
       ansible.builtin.systemd_service:
         name: paccache.timer

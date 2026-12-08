@@ -3,6 +3,7 @@
   vars:
     package_file: "{{ playbook_dir }}/desktop.txt"
     aur_sudoers_file: /etc/sudoers.d/11-install-aur
+
   tasks:
     - name: Read package list from file
       ansible.builtin.slurp:
@@ -34,6 +35,7 @@
             mode: "0440"
             validate: /usr/sbin/visudo -cf %s
           become: true
+
         - name: Ensure yay build directory exists
           ansible.builtin.file:
             path: "{{ ansible_facts['env']['HOME'] }}/.cache/yay"
@@ -46,6 +48,7 @@
             use: yay
             state: present
           become: false
+
         - name: Install Syncthing
           kewlfft.aur.aur:
             name:
@@ -53,6 +56,7 @@
             use: yay
             state: present
           become: false
+
         - name: Install Reflector
           kewlfft.aur.aur:
             name:
@@ -60,12 +64,14 @@
             use: yay
             state: present
           become: false
+
       always:
         - name: Remove temporary passwordless sudo for pacman
           ansible.builtin.file:
             path: "{{ aur_sudoers_file }}"
             state: absent
           become: true
+
     - name: Remove unnecessary GNOME packages
       community.general.pacman:
         name:
@@ -76,6 +82,7 @@
           - gnome-tour
         state: absent
       become: true
+
     - name: Start Syncthing user service
       ansible.builtin.systemd_service:
         name: syncthing
@@ -89,11 +96,13 @@
         state: started
         enabled: true
       become: true
+
     - name: Check reflector configuration
       ansible.builtin.stat:
         path: /etc/pacman.d/mirrorlist.bak
       register: reflector_backup
       become: true
+
     - name: Backup pacman mirrorlist before reflector update
       ansible.builtin.copy:
         src: /etc/pacman.d/mirrorlist
@@ -102,6 +111,7 @@
         mode: "0644"
       when: not reflector_backup.stat.exists
       become: true
+
     - name: Update pacman mirrorlist with reflector
       ansible.builtin.command:
         cmd: reflector --verbose --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist
